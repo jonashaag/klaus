@@ -3,6 +3,7 @@ import tarfile
 from io import BytesIO
 
 import requests
+from dulwich import porcelain
 
 from .utils import *
 
@@ -125,3 +126,20 @@ def test_submodule_view_not_a_submodule():
     with serve():
         response = requests.get(UNAUTH_TEST_REPO_URL + "submodule/HEAD/test.c")
         assert response.status_code == 404
+
+
+def test_index_readme_anchor_links(tmp_path):
+    repo = porcelain.init(str(tmp_path / "anchors"))
+    (tmp_path / "anchors" / "README.md").write_text(
+        '[TOC]\n\n[docs](doc/a.md)\n\n# Usage\n\n`<a href="#x">`\n'
+    )
+    porcelain.add(repo, [str(tmp_path / "anchors" / "README.md")])
+    author = b"Test <test@example.org>"
+    porcelain.commit(repo, message=b"readme", author=author, committer=author)
+    client = klaus.make_app([repo.path], TEST_SITE_NAME).test_client()
+
+    for url in ["/anchors/", "/anchors/HEAD"]:
+        response = client.get(url).text
+        assert f'<a href="{url}#usage">' in response
+        assert '<a href="doc/a.md">' in response
+        assert '&lt;a href="#x"&gt;' in response
