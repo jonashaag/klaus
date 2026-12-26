@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from io import BytesIO
 
@@ -377,6 +378,15 @@ class IndexView(TreeViewMixin, ReadmeMixin, BaseRepoView):
         )
 
         self.context.update(self.get_readme_context())
+        if self.context["is_markup"]:
+            # `base_href` also applies to in-page links such as "#usage",
+            # so point these back to the current page.
+            page_url = url_for(request.endpoint, **request.view_args)
+            self.context["rendered_code"] = re.sub(
+                r'(<a\s[^>]*?\bhref=")#',
+                lambda match: match.group(1) + page_url + "#",
+                self.context["rendered_code"],
+            )
 
 
 class BaseBlobView(BaseRepoView):
