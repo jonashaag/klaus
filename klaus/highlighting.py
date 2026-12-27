@@ -91,7 +91,7 @@ class KlausPythonFormatter(KlausDefaultFormatter):
 
 
 def highlight_or_render(
-    code, filename, render_markup=True, ctags=None, ctags_baseurl=None
+    code, filename, render_markup=True, ctags=None, ctags_baseurl=None, page_url=""
 ):
     """Render code using Pygments, markup (markdown, rst, ...) using the
     corresponding renderer, if available.
@@ -101,9 +101,10 @@ def highlight_or_render(
     :param render_markup: whether to render markup if possible, bool
     :param ctags: tagsfile obj used for source code hyperlinks, ``ctags.CTags``
     :param ctags_baseurl: base url used for source code hyperlinks, str
+    :param page_url: url to prepend to in-page links in rendered markup, str
     """
     if render_markup and markup.can_render(filename):
-        return markup.render(filename, code)
+        return markup.render(filename, code, page_url)
 
     try:
         lexer = get_lexer_for_filename(filename, code)
