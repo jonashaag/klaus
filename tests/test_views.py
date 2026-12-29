@@ -130,17 +130,23 @@ def test_submodule_view_not_a_submodule():
 
 
 @pytest.mark.parametrize(
-    "filename, content",
+    "module, filename, content",
     [
-        ("README.md", "[TOC]\n\n[docs](doc/a.md)\n\n# Usage\n\n`<a href=\"#x\">`\n"),
         (
+            "markdown",
+            "README.md",
+            '[TOC]\n\n[docs](doc/a.md)\n\n# Usage\n\n`<a href="#x">`\n',
+        ),
+        (
+            "docutils",
             "README.rst",
             ".. contents::\n\n`docs <doc/a.md>`_\n\nIntro\n=====\n\nUsage\n=====\n\n"
             '``<a href="#x">``\n',
         ),
     ],
 )
-def test_index_readme_anchor_links(tmp_path, filename, content):
+def test_index_readme_anchor_links(tmp_path, module, filename, content):
+    pytest.importorskip(module)
     repo = porcelain.init(str(tmp_path / "anchors"))
     (tmp_path / "anchors" / filename).write_text(content)
     porcelain.add(repo, [str(tmp_path / "anchors" / filename)])
