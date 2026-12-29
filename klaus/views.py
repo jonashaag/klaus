@@ -269,7 +269,7 @@ class ReadmeMixin:
         else:
             raise KeyError
 
-    def get_readme_context(self):
+    def get_readme_context(self, page_url=""):
         try:
             (readme_filename, readme_data) = self._get_readme()
         except KeyError:
@@ -282,7 +282,9 @@ class ReadmeMixin:
             readme_data = force_unicode(readme_data)
             return {
                 "is_markup": markup.can_render(readme_filename),
-                "rendered_code": highlight_or_render(readme_data, readme_filename),
+                "rendered_code": highlight_or_render(
+                    readme_data, readme_filename, page_url=page_url
+                ),
             }
 
 
@@ -376,7 +378,10 @@ class IndexView(TreeViewMixin, ReadmeMixin, BaseRepoView):
             }
         )
 
-        self.context.update(self.get_readme_context())
+        # `base_href` also applies to in-page links such as "#usage",
+        # so point these back to the current page.
+        page_url = url_for(request.endpoint, **request.view_args)
+        self.context.update(self.get_readme_context(page_url))
 
 
 class BaseBlobView(BaseRepoView):

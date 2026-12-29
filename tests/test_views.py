@@ -2,7 +2,9 @@ import contextlib
 import tarfile
 from io import BytesIO
 
+import pytest
 import requests
+from dulwich import porcelain
 
 from .utils import *
 
@@ -125,3 +127,39 @@ def test_submodule_view_not_a_submodule():
     with serve():
         response = requests.get(UNAUTH_TEST_REPO_URL + "submodule/HEAD/test.c")
         assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "module, filename, content",
+    [
+        (
+            "markdown",
+            "README.md",
+            '[TOC]\n\n[docs](doc/a.md)\n\n# Usage\n\n`<a href="#x">`\n',
+        ),
+        (
+            "docutils",
+            "README.rst",
+            ".. contents::\n\n`docs <doc/a.md>`_\n\nIntro\n=====\n\nUsage\n=====\n\n"
+            '``<a href="#x">``\n',
+        ),
+    ],
+)
+def test_index_readme_anchor_links(tmp_path, module, filename, content):
+    pytest.importorskip(module)
+    repo = porcelain.init(str(tmp_path / "anchors"))
+    (tmp_path / "anchors" / filename).write_text(content)
+    porcelain.add(repo, [str(tmp_path / "anchors" / filename)])
+    author = b"Test <test@example.org>"
+    porcelain.commit(repo, message=b"readme", author=author, committer=author)
+    client = klaus.make_app([repo.path], TEST_SITE_NAME).test_client()
+
+    for url in ["/anchors/", "/anchors/HEAD"]:
+        response = client.get(url).text
+        assert f'href="{url}#usage"' in response
+        assert 'href="#usage"' not in response
+        assert 'href="doc/a.md"' in response
+
+    # Other views have no <base>
+    response = client.get(f"/anchors/blob/HEAD/{filename}").text
+    assert 'href="#usage"' in response
